@@ -1,25 +1,42 @@
-import { createMemo, createSignal, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
-import { getStatistics, getAudience } from "../../statistics/queries";
+import { getStatistics } from "../../statistics/queries";
 import { CommunityAudience } from "../../statistics/audience";
+import { SeriesAudience } from "../../statistics/series";
 import { HistoryChart } from "../../statistics/chart";
 import { StatisticsOverview, metrics } from "../../statistics/overview";
 import { Card } from "../../components/card";
 import { Page, PageHeader } from "../page";
 import { Seo } from "../seo";
 
-/** Begin public data requests before rendering the route. */
-export const route = {
-    preload: () => Promise.all([getStatistics(), getAudience()]),
-};
+/** Public statistics views, including the local series preview. */
+const views = [
+    { id: "growth", label: "Growth" },
+    ...(import.meta.env.DEV ? [{ id: "series", label: "Engagement" }] : []),
+    { id: "survey", label: "Audience" },
+];
 
 /** Explore community totals and growth. */
 export default function Route() {
-    const statistics = getStatistics.use(() => []);
     const location = useLocation();
     const [isMounted, setMounted] = createSignal(false);
     const [selection, setSelection] = createSignal<string>();
     onMount(() => setMounted(true));
+
+    // retain existing links to survey results and individual metrics
+    const view = () => {
+        const fragment = isMounted() && location.hash;
+        const legacy =
+            fragment === "#audience"
+                ? "survey"
+                : fragment === "#series-audience"
+                  ? "series"
+                  : "growth";
+        const requested = location.query.view ?? legacy;
+
+        return views.find(({ id }) => id === requested)?.id ?? "growth";
+    };
+    const statistics = getStatistics.use(() => (view() === "growth" ? [] : undefined));
 
     // compare every metric against the same calendar extent
     const range = createMemo(() => {
@@ -50,7 +67,25 @@ export default function Route() {
                 description="zurich.tech events, members and registrations over time."
             />
             <Page class="stats-page publication">
-                <PageHeader title="Stats" />
+                <PageHeader
+                    title="Stats"
+                    actions={
+                        <nav class="stats-navigation" aria-label="Statistics sections">
+                            <For each={views}>
+                                {({ id, label }) => (
+                                    <a
+                                        href={id === "growth" ? "/stats" : `/stats?view=${id}`}
+                                        data-noscroll
+                                        aria-current={view() === id ? "page" : undefined}
+                                        onClick={() => setSelection(undefined)}
+                                    >
+                                        {label}
+                                    </a>
+                                )}
+                            </For>
+                        </nav>
+                    }
+                />
                 <Show when={statistics()}>
                     {(current) => (
                         <section class="stats-history" aria-label="Community growth">
@@ -97,7 +132,12 @@ export default function Route() {
                         </section>
                     )}
                 </Show>
-                <CommunityAudience />
+                <Show when={import.meta.env.DEV && view() === "series"}>
+                    <SeriesAudience />
+                </Show>
+                <Show when={view() === "survey"}>
+                    <CommunityAudience />
+                </Show>
             </Page>
         </>
     );

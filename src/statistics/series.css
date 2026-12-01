@@ -1,0 +1,164 @@
+.series-comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--column-gap);
+    align-items: start;
+}
+.series-comparison .audience-caption {
+    margin: 0 0 var(--space-3);
+}
+.series-reach,
+.series-overlap {
+    width: 100%;
+    table-layout: fixed;
+    border-spacing: 0;
+    font: 500 var(--text-sm)/1.4 var(--font-mono);
+}
+.series-comparison thead th {
+    height: 2rem;
+    color: var(--color-soft);
+    font: 500 var(--text-xs)/1.4 var(--font-text);
+}
+.series-comparison th:first-child {
+    text-align: left;
+}
+.series-comparison tbody th {
+    font: 500 var(--text-sm)/1.4 var(--font-text);
+}
+.series-comparison tbody tr {
+    height: 3.25rem;
+}
+.series-reach td,
+.series-reach thead th {
+    text-align: right;
+}
+.series-reach th:first-child {
+    width: 42%;
+}
+.series-reach th:nth-child(2) {
+    width: 18%;
+}
+.series-reach tbody :is(td, th) {
+    border-top: var(--rule) solid var(--color-line);
+}
+.series-reach td:last-child {
+    padding-left: var(--space-4);
+}
+.series-track {
+    display: block;
+    margin-top: 4px;
+    height: 3px;
+    background: var(--color-line);
+}
+.series-track i {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+}
+.series-overlap td {
+    text-align: center;
+}
+.series-overlap tbody td {
+    border: 2px solid var(--color-paper);
+}
+.series-comparison .heat-value {
+    background: color-mix(in srgb, var(--color-accent) var(--intensity), var(--color-paper));
+    text-align: center;
+    font: 500 var(--text-sm)/1.4 var(--font-mono);
+}
+.heat-value small,
+.window-control small {
+    display: block;
+    color: var(--color-soft);
+    font: 400 var(--text-xs)/1.4 var(--font-text);
+}
+.window-control {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+.cohort-scroll tr > :nth-child(2) {
+    text-align: right;
+}
+@media (min-width: 801px) {
+    .series-comparison > .card {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 3;
+        row-gap: 0;
+        align-self: stretch;
+    }
+    .series-comparison > .card > .card-body {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+    }
+}
+.series-overlap .series-self {
+    color: var(--color-soft);
+    background: transparent;
+}
+@media (max-width: 800px) {
+    .series-comparison {
+        grid-template-columns: 1fr;
+        gap: var(--space-6);
+    }
+}
+.series-retention {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+.cohort-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+.cohort-context {
+    margin-block: var(--space-3);
+}
+.cohort-context .audience-caption {
+    margin: 0;
+}
+.cohort-scroll small {
+    font-size: var(--text-xs);
+    color: var(--color-soft);
+}
+.cohort-scroll {
+    overflow-x: auto;
+}
+.cohort-scroll table {
+    width: 100%;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-sm);
+}
+.cohort-scroll :is(th, td) {
+    min-width: 4.75rem;
+    white-space: nowrap;
+    padding: var(--space-1) var(--space-2);
+    text-align: center;
+}
+.cohort-scroll th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--color-paper);
+    min-width: 9rem;
+    padding-left: 0;
+    border-right: var(--rule) solid var(--color-line);
+}
+.cohort-scroll tbody :is(td, th) {
+    border-top: var(--rule) solid var(--color-line);
+}
+.cohort-scroll .heat-value {
+    border-inline-start: var(--rule) solid var(--color-paper);
+}
+.cohort-scroll small {
+    display: block;
+}
+.cohort-scroll td:empty {
+    background: transparent;
+}
