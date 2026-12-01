@@ -9,6 +9,7 @@ export async function cachedPublic<T extends Value>(
     key: string,
     read: () => Promise<T>,
     event = getRequestEvent(),
+    lifetime = maxAge,
 ): Promise<T> {
     const started = performance.now();
     if (!event || typeof caches === "undefined") return read();
@@ -43,7 +44,7 @@ export async function cachedPublic<T extends Value>(
     const response = new Response(JSON.stringify(convexToJson(value)), {
         headers: {
             "Content-Type": "application/json",
-            "Cache-Control": `public, max-age=${maxAge}`,
+            "Cache-Control": `public, max-age=${lifetime}`,
         },
     });
     const store = cache?.put(url.href, response).catch((error: unknown) => {

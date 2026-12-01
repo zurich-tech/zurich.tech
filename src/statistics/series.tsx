@@ -1,34 +1,26 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Card } from "../components/card";
 import { FilterPills } from "../components/filter-pills";
-import cohorts from "./cohorts.json";
+import { createAsync } from "@solidjs/router";
+import { getEngagement } from "./engagement";
+import { Loading } from "../components/loading";
 import "./series.css";
 
-/** Mainline series registration totals and intersections on 1 December 2026. */
-const series = [
-    {
-        label: "NLP",
+type Report = ReturnType<typeof import("../../convex/statistics/engagement").engagementReport>;
 
-        shared: [1650, 589, 293, 53],
-    },
-    {
-        label: "CV",
-
-        shared: [589, 1515, 375, 56],
-    },
-    {
-        label: "Robotics",
-
-        shared: [293, 375, 892, 47],
-    },
-    { label: "HW", shared: [53, 56, 47, 138] },
-];
-
-/** Scale all audience bars against the largest series. */
-const largest = Math.max(...series.map((row, index) => row.shared[index]));
-
-/** Compare distinct registrants and directional overlaps in the local design preview. */
+/** Fetch the daily report only when Engagement is open. */
 export function SeriesAudience() {
+    const report = createAsync(() => getEngagement(), { deferStream: true });
+    return (
+        <Show when={report()} fallback={<Loading />}>
+            {(current) => <Comparison report={current()} />}
+        </Show>
+    );
+}
+
+function Comparison(props: { report: Report }) {
+    const largest = () =>
+        Math.max(1, ...props.report.series.map((row, index) => row.shared[index]));
     return (
         <div id="series-audience" class="series-comparison">
             <Card title="Series reach">
@@ -42,11 +34,11 @@ export function SeriesAudience() {
                         </tr>
                     </thead>
                     <tbody>
-                        <For each={series}>
+                        <For each={props.report.series}>
                             {(row, index) => (
                                 <tr>
                                     <th scope="row">Zurich{row.label}</th>
-                                    <td>{cohorts[row.label as keyof typeof cohorts].length}</td>
+                                    <td>{props.report.cohorts[row.label].length}</td>
                                     <td>
                                         <strong>
                                             {row.shared[index()].toLocaleString("de-CH")}
@@ -54,7 +46,7 @@ export function SeriesAudience() {
                                         <span class="series-track" aria-hidden="true">
                                             <i
                                                 style={{
-                                                    width: `${(100 * row.shared[index()]) / largest}%`,
+                                                    width: `${(100 * row.shared[index()]) / largest()}%`,
                                                 }}
                                             />
                                         </span>
@@ -73,11 +65,13 @@ export function SeriesAudience() {
                     <thead>
                         <tr>
                             <th scope="col">Series</th>
-                            <For each={series}>{(col) => <th scope="col">{col.label}</th>}</For>
+                            <For each={props.report.series}>
+                                {(col) => <th scope="col">{col.label}</th>}
+                            </For>
                         </tr>
                     </thead>
                     <tbody>
-                        <For each={series}>
+                        <For each={props.report.series}>
                             {(row, index) => (
                                 <tr>
                                     <th scope="row">{row.label}</th>
@@ -88,12 +82,14 @@ export function SeriesAudience() {
                                                 <td class="series-self" aria-label="Same series">
                                                     –
                                                 </td>
-                                            ) : (
+                                            ) : total ? (
                                                 <HeatCell
                                                     count={count}
                                                     total={total}
-                                                    detail={`${count} of ${total} Zurich${row.label} registrants also registered for Zurich${series[column()].label}`}
+                                                    detail={`${count} of ${total} Zurich${row.label} registrants also registered for Zurich${props.report.series[column()].label}`}
                                                 />
+                                            ) : (
+                                                <td aria-label="No registrants" />
                                             );
                                         }}
                                     </For>
@@ -103,14 +99,14 @@ export function SeriesAudience() {
                     </tbody>
                 </table>
             </Card>
-            <Retention />
+            <Retention report={props.report} />
         </div>
     );
 }
 
 /** Compare returns to later events within the selected series. */
-function Retention() {
-    const [group, setGroup] = createSignal<keyof typeof cohorts>("All");
+function Retention(props: { report: Report }) {
+    const [group, setGroup] = createSignal("All");
     const [metric, setMetric] = createSignal("repeat");
     const [window, setWindow] = createSignal("events");
     const durations = [
@@ -122,7 +118,7 @@ function Retention() {
         })),
     ];
     const isShare = () => metric() === "share";
-    const source = () => cohorts[group()];
+    const source = () => props.report.cohorts[group()];
     const rows = createMemo(() => {
         const events = source();
         const dates = events.map((row) => Date.parse(row.date));
@@ -140,7 +136,7 @@ function Retention() {
                     anniversary.setUTCFullYear(anniversary.getUTCFullYear() + duration.years);
                     if (anniversary.getUTCMonth() !== month) anniversary.setUTCDate(0);
                     const end = anniversary.getTime() + duration.days * 86_400_000;
-                    if (end >= Date.UTC(2026, 11, 1)) break;
+                    if (end >= Date.parse(props.report.day)) break;
                     while (next < dates.length && dates[next] <= end) next++;
                     returns.push(next === index + 1 ? 0 : counts[next - index - 2]);
                 }
@@ -172,9 +168,12 @@ function Retention() {
                     />
                     <FilterPills
                         label="Cohort series"
-                        options={Object.keys(cohorts).map((value) => ({ value, label: value }))}
+                        options={Object.keys(props.report.cohorts).map((value) => ({
+                            value,
+                            label: value,
+                        }))}
                         value={group()}
-                        onChange={(value) => setGroup(value as keyof typeof cohorts)}
+                        onChange={(value) => setGroup(value)}
                     />
                 </div>
                 <div class="cohort-toolbar cohort-context">

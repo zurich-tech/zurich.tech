@@ -3,6 +3,8 @@ import { eventAttribution } from "../events/attribution";
 import { query, internalMutation, type QueryCtx } from "../_generated/server";
 import { cumulative, currentPoint, date, growth, eventHistory } from "./history";
 import { history as subscriptionHistory } from "./subscriptions";
+import { engagementReport, seriesLabels, zurichDay } from "./engagement";
+import { v } from "convex/values";
 
 /** Public events marking the community's series launches and featured talk. */
 const milestoneEvents = [
@@ -60,6 +62,54 @@ export const subscribers = query({
         const totals = await ctx.db.query("communityTotals").unique();
 
         return totals?.subscribers ?? 0;
+    },
+});
+
+/** Read confirmed registrations from completed, listed mainline editions for the daily report. */
+export const engagement = query({
+    args: { day: v.string() },
+    handler: async (ctx, { day }) => {
+        if (day !== zurichDay(Date.now())) throw new Error("invalid engagement report date");
+        const series = await ctx.db.query("series").collect();
+        const labels = new Map(
+            series.flatMap((row) => {
+                const label = seriesLabels.find(
+                    (label) => row.slug === "zurich" + label.toLowerCase(),
+                );
+                return label ? [[row._id, label] as const] : [];
+            }),
+        );
+        const events = (await ctx.db.query("events").collect()).sort(
+            (a, b) => a.startsAt - b.startsAt || a.slug.localeCompare(b.slug),
+        );
+        const editions = events.flatMap((event) => {
+            const series = event.seriesId && labels.get(event.seriesId);
+            if (
+                !series ||
+                !isListed(event) ||
+                event.status === "cancelled" ||
+                zurichDay(event.endsAt ?? event.startsAt) >= day
+            )
+                return [];
+            return [{ id: event._id, event: event.title, date: zurichDay(event.startsAt), series }];
+        });
+        return engagementReport(
+            await Promise.all(
+                editions.map(async (edition) => {
+                    const registrations = await ctx.db
+                        .query("registrations")
+                        .withIndex("by_event", (q) => q.eq("eventId", edition.id))
+                        .collect();
+                    const people = new Set(
+                        registrations
+                            .filter((row) => row.status === "going")
+                            .map((row) => row.email.trim().toLowerCase()),
+                    );
+                    return { ...edition, people };
+                }),
+            ),
+            day,
+        );
     },
 });
 

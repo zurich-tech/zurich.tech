@@ -9,10 +9,10 @@ import { Card } from "../../components/card";
 import { Page, PageHeader } from "../page";
 import { Seo } from "../seo";
 
-/** Public statistics views, including the local series preview. */
+/** Public statistics views. */
 const views = [
     { id: "growth", label: "Growth" },
-    ...(import.meta.env.DEV ? [{ id: "series", label: "Engagement" }] : []),
+    { id: "series", label: "Engagement" },
     { id: "survey", label: "Audience" },
 ];
 
@@ -132,7 +132,7 @@ export default function Route() {
                         </section>
                     )}
                 </Show>
-                <Show when={import.meta.env.DEV && view() === "series"}>
+                <Show when={view() === "series"}>
                     <SeriesAudience />
                 </Show>
                 <Show when={view() === "survey"}>
