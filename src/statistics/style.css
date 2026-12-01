@@ -168,6 +168,12 @@
 .community-audience {
     scroll-margin-top: var(--space-6);
 }
+.audience-section-heading {
+    margin: var(--space-6) 0 var(--space-4);
+    border-bottom: var(--rule) solid var(--color-line);
+    padding-bottom: var(--space-2);
+    font: 500 var(--text-md)/1.4 var(--font-mono);
+}
 
 /* group metric selection and its history into one continuous section */
 .stats-history {
@@ -407,4 +413,33 @@
         color: var(--color-soft);
         font-size: var(--text-xs);
     }
+}
+.stats-page > .page-header {
+    display: grid;
+    justify-content: start;
+    gap: var(--space-3);
+    padding-bottom: 0;
+}
+
+.stats-navigation {
+    display: flex;
+    gap: var(--space-4);
+}
+
+.stats-navigation a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    color: var(--color-soft);
+    font-size: var(--text-sm);
+}
+
+.stats-navigation a:hover,
+.stats-navigation a[aria-current="page"] {
+    color: var(--color-accent);
+}
+
+.stats-navigation a[aria-current="page"] {
+    border-color: currentColor;
 }
