@@ -2,6 +2,11 @@
 export const seriesLabels = ["NLP", "CV", "Robotics", "HW"] as const;
 export type SeriesLabel = (typeof seriesLabels)[number];
 
+/** Return the public slug used to identify a mainline series. */
+export function seriesSlug(label: SeriesLabel) {
+    return "zurich" + label.toLowerCase();
+}
+
 /** Identify the calendar day used for every event and observation window. */
 export function zurichDay(time: number) {
     return new Intl.DateTimeFormat("en-CA", {
@@ -13,7 +18,13 @@ export function zurichDay(time: number) {
 }
 
 /** A completed edition, in chronological order, with confirmed registrations only. */
-type Edition = { event: string; date: string; series: SeriesLabel; people: Set<string> };
+type Edition = {
+    event: string;
+    slug: string;
+    date: string;
+    series: SeriesLabel;
+    people: Set<string>;
+};
 
 /** Count first visits forward and first returns backward; publish only cumulative counts. */
 function cohorts(events: Edition[]) {
@@ -25,6 +36,7 @@ function cohorts(events: Edition[]) {
     return events
         .map((event, index) => ({
             event: event.event,
+            slug: event.slug,
             date: event.date,
             size: event.people.size,
             newcomers: 0,
@@ -59,6 +71,7 @@ export function engagementReport(events: Edition[], day: string) {
     const audiences = groups.map((group) => new Set(group.flatMap((event) => [...event.people])));
     const series = seriesLabels.map((label, i) => ({
         label,
+        slug: seriesSlug(label),
         shared: audiences.map((other) => {
             let count = 0;
             for (const person of audiences[i]) if (other.has(person)) count++;

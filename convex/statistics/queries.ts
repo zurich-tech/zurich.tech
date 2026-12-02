@@ -3,7 +3,7 @@ import { eventAttribution } from "../events/attribution";
 import { query, internalMutation, type QueryCtx } from "../_generated/server";
 import { cumulative, currentPoint, date, growth, eventHistory } from "./history";
 import { history as subscriptionHistory } from "./subscriptions";
-import { engagementReport, seriesLabels, zurichDay } from "./engagement";
+import { engagementReport, seriesLabels, seriesSlug, zurichDay } from "./engagement";
 import { v } from "convex/values";
 
 /** Public events marking the community's series launches and featured talk. */
@@ -73,9 +73,7 @@ export const engagement = query({
         const series = await ctx.db.query("series").collect();
         const labels = new Map(
             series.flatMap((row) => {
-                const label = seriesLabels.find(
-                    (label) => row.slug === "zurich" + label.toLowerCase(),
-                );
+                const label = seriesLabels.find((label) => row.slug === seriesSlug(label));
                 return label ? [[row._id, label] as const] : [];
             }),
         );
@@ -91,7 +89,15 @@ export const engagement = query({
                 zurichDay(event.endsAt ?? event.startsAt) >= day
             )
                 return [];
-            return [{ id: event._id, event: event.title, date: zurichDay(event.startsAt), series }];
+            return [
+                {
+                    id: event._id,
+                    event: event.title,
+                    slug: event.slug,
+                    date: zurichDay(event.startsAt),
+                    series,
+                },
+            ];
         });
         return engagementReport(
             await Promise.all(

@@ -37,7 +37,11 @@ function Comparison(props: { report: Report }) {
                         <For each={props.report.series}>
                             {(row, index) => (
                                 <tr>
-                                    <th scope="row">Zurich{row.label}</th>
+                                    <th scope="row">
+                                        <a class="text-link" href={`/series/${row.slug}`}>
+                                            Zurich{row.label}
+                                        </a>
+                                    </th>
                                     <td>{props.report.cohorts[row.label].length}</td>
                                     <td>
                                         <strong>
@@ -66,7 +70,13 @@ function Comparison(props: { report: Report }) {
                         <tr>
                             <th scope="col">Series</th>
                             <For each={props.report.series}>
-                                {(col) => <th scope="col">{col.label}</th>}
+                                {(col) => (
+                                    <th scope="col">
+                                        <a class="text-link" href={`/series/${col.slug}`}>
+                                            {col.label}
+                                        </a>
+                                    </th>
+                                )}
                             </For>
                         </tr>
                     </thead>
@@ -74,7 +84,11 @@ function Comparison(props: { report: Report }) {
                         <For each={props.report.series}>
                             {(row, index) => (
                                 <tr>
-                                    <th scope="row">{row.label}</th>
+                                    <th scope="row">
+                                        <a class="text-link" href={`/series/${row.slug}`}>
+                                            {row.label}
+                                        </a>
+                                    </th>
                                     <For each={row.shared}>
                                         {(count, column) => {
                                             const total = row.shared[index()];
@@ -235,7 +249,9 @@ function Retention(props: { report: Report }) {
                                 {(row) => (
                                     <tr>
                                         <th scope="row">
-                                            {row.event}
+                                            <a class="text-link" href={`/events/${row.slug}`}>
+                                                {row.event}
+                                            </a>
                                             <small>{row.date}</small>
                                         </th>
                                         <td>{row.size}</td>
