@@ -34,6 +34,7 @@ export async function enqueue(
         | "category"
         | "eventId"
         | "registrationId"
+        | "expectedRegistrationStatus"
         | "startsAt"
         | "campaignId"
         | "expiresAt"
@@ -196,13 +197,13 @@ export async function eligible(ctx: QueryCtx, id: Id<"messages">) {
         if (delivery.category === "announcement" && event.visibility === "unlisted") return null;
         if (delivery.category === "confirmed" && isTentative(event)) return null;
 
-        // require current attendance for direct registration notices
+        // skip notices for registration states that have since changed
         if (delivery.category === undefined && delivery.registrationId) {
             const registration = await ctx.db.get(delivery.registrationId);
             if (
                 !registration ||
                 registration.eventId !== event._id ||
-                registration.status !== "going" ||
+                registration.status !== (delivery.expectedRegistrationStatus ?? "going") ||
                 registration.email !== delivery.to
             )
                 return null;

@@ -301,7 +301,7 @@ async function decisionPlan(
     const rows = await registrations(ctx, event);
     const status: Doc<"registrations">["status"] =
         args.decision === "approve"
-            ? resolveSeat(policy, rows.filter((item) => item.status === "going").length)
+            ? "going"
             : args.decision === "waitlist"
               ? "waitlist"
               : args.decision === "rescind"
@@ -366,6 +366,7 @@ async function decisionPlan(
         now,
         receipt,
         emails: addresses.length,
+        confirmedAfter: changed.filter((item) => item.status === "going").length,
         recipients: new Set(addresses).size,
         promotions: promoted.length,
         outcome,
@@ -385,6 +386,7 @@ export const previewDecision = query({
             promotions: plan.promotions,
             outcome: plan.outcome,
             status: plan.status,
+            confirmedAfter: plan.confirmedAfter,
             name: plan.row.name,
         };
     },
@@ -497,8 +499,13 @@ async function notify(
 
     // bind attendance notices to the registration and expire them when the event starts
     const context =
-        row.status === "going"
-            ? { eventId: event._id, registrationId: row._id, expiresAt: event.startsAt }
+        row.status === "going" || row.status === "waitlist" || row.status === "pending"
+            ? {
+                  eventId: event._id,
+                  registrationId: row._id,
+                  expiresAt: event.startsAt,
+                  expectedRegistrationStatus: row.status,
+              }
             : undefined;
 
     await enqueue(

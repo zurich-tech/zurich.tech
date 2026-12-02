@@ -327,6 +327,10 @@ export async function publishEvent(ctx: MutationCtx, id: Id<"submissions">) {
         if (
             draft.registration.kind === "native" &&
             draft.registration.capacity !== null &&
+            !(
+                existing.registration.kind === "native" &&
+                existing.registration.capacity === draft.registration.capacity
+            ) &&
             draft.registration.capacity < confirmed
         )
             throw new ConvexError("Capacity is below confirmed attendance.");

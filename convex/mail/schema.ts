@@ -40,6 +40,9 @@ export const messages = defineTable({
     category: v.optional(category),
     eventId: v.optional(v.id("events")),
     registrationId: v.optional(v.id("registrations")),
+    expectedRegistrationStatus: v.optional(
+        v.union(v.literal("waitlist"), v.literal("pending"), v.literal("going")),
+    ),
     startsAt: v.optional(v.number()),
     unsubscribeToken: v.optional(v.string()),
     expiresAt: v.optional(v.number()),

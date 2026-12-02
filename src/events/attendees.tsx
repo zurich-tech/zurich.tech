@@ -323,6 +323,12 @@ function AttendeeRow(props: {
                                                 emails: preview.emails,
                                                 recipients: preview.recipients,
                                                 details: [
+                                                    action.decision === "approve" &&
+                                                    props.policy.kind === "native" &&
+                                                    props.policy.capacity !== null &&
+                                                    preview.confirmedAfter > props.policy.capacity
+                                                        ? `This overrides the registration limit: ${preview.confirmedAfter} confirmed for ${props.policy.capacity} places. The limit stays unchanged.`
+                                                        : "",
                                                     preview.promotions
                                                         ? `${preview.promotions} waitlist registrations will be confirmed.`
                                                         : "",

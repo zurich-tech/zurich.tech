@@ -151,6 +151,23 @@ for (const decision of ["cancel", "rescind", "waitlist"] as const) {
     }, 2000);
 }
 
+test("skip a queued waitlist notice after manual approval", async () => {
+    const { backend, host, attendees } = await setup("approval");
+    const id = attendees.confirmed!;
+    const waitlist = { id, decision: "waitlist" as const };
+    const before = await host.query(api.events.registrations.previewDecision, waitlist);
+    await host.mutation(api.events.registrations.decide, { ...waitlist, receipt: before.receipt });
+
+    const messages = await backend.run((ctx) => ctx.db.query("messages").collect());
+    const notice = messages.find((message) => message.registrationId === id)!;
+    expect(await backend.query(internal.mail.messages.read, { id: notice._id })).not.toBeNull();
+
+    const approve = { id, decision: "approve" as const };
+    const after = await host.query(api.events.registrations.previewDecision, approve);
+    await host.mutation(api.events.registrations.decide, { ...approve, receipt: after.receipt });
+    expect(await backend.query(internal.mail.messages.read, { id: notice._id })).toBeNull();
+}, 2000);
+
 test("skip a queued promotion after self cancellation", async () => {
     const { backend, message } = await promotion();
     const preview = await backend.query(api.events.registrations.previewCancellation, {
@@ -338,14 +355,22 @@ for (const admission of ["automatic", "approval"] as const) {
     }
 }
 
-test("approve a full-event applicant without bypassing capacity", async () => {
+test("manual approval confirms over capacity without releasing another automatic seat", async () => {
     const { backend, host, attendees } = await setup("approval");
     const args = { id: attendees.unapproved!, decision: "approve" as const };
     const preview = await host.query(api.events.registrations.previewDecision, args);
-    expect([preview.status, preview.promotions, preview.emails]).toEqual(["waitlist", 0, 1]);
+    expect([preview.status, preview.confirmedAfter, preview.promotions, preview.emails]).toEqual([
+        "going",
+        2,
+        0,
+        1,
+    ]);
     await host.mutation(api.events.registrations.decide, { ...args, receipt: preview.receipt });
+    await expect(host.query(api.events.registrations.previewDecision, args)).rejects.toThrow(
+        "Only pending or waitlisted",
+    );
 
-    // the newly approved applicant has the earliest signup timestamp
+    // one cancellation brings the event back to capacity, leaving the queue in place
     const cancellation = await backend.query(api.events.registrations.previewCancellation, {
         token: "confirmed",
     });
@@ -361,7 +386,6 @@ test("approve a full-event applicant without bypassing capacity", async () => {
             unapproved: "going",
         },
         messages: [
-            { to: "unapproved@example.invalid", subject: "Waitlist: Registration waitlisted" },
             { to: "unapproved@example.invalid", subject: "Waitlist: Registration confirmed" },
         ],
     });
