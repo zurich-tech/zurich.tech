@@ -9,6 +9,7 @@ import { ensureToken } from "./checkin";
 import { confirmationDecision, isTentative } from "./conditions";
 import { evaluate } from "./confirmation";
 import { eventEmail, registrationCopy } from "../mail/templates";
+import { readProgramme } from "../mail/programme";
 import { personalize } from "../mail/personalization";
 import { siteOrigin } from "../auth/environment";
 import { ConvexError, v } from "convex/values";
@@ -480,6 +481,7 @@ async function notify(
         copy.title,
         {
             ...copy,
+            programme: await readProgramme(ctx, event._id),
             sponsors: copy.title === "Registration confirmed" ? await activeSponsors(ctx) : [],
             jobs: copy.title === "Registration confirmed" ? await openJobs(ctx) : [],
             passUrl:

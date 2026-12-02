@@ -230,6 +230,21 @@ test("test_highlight_speakers_and_group_invitation_logistics", () => {
     expect(email.text).toContain(rendered.text);
 });
 
+test("place the registration action before speakers in both email formats", () => {
+    const programme = { speakers: [{ name: "Guest Speaker" }], sessions: [] };
+    const url = "https://zurich.tech/registration?token=example";
+    const notices = [
+        verificationEmail(url, event, programme),
+        eventEmail(event, "Registration confirmed", { manageUrl: url, programme }),
+    ];
+    for (const notice of notices) {
+        for (const body of [notice.text, notice.html]) {
+            expect(body).toContain(url);
+            expect(body.indexOf("Guest Speaker")).toBeGreaterThan(body.indexOf(url));
+        }
+    }
+});
+
 test("test_include_company_logos_without_changing_plain_text_jobs", () => {
     const job = {
         title: "Research Engineer",

@@ -193,6 +193,7 @@ export const outcome = internalMutation({
                 { ...event, ...(await eventPlace(ctx, event)) },
                 args.outcome === "confirmed" ? "Event confirmed" : "Event cancelled",
                 {
+                    programme: await readProgramme(ctx, event._id),
                     description:
                         args.outcome === "confirmed"
                             ? "The event is going ahead. Your registration status is unchanged."

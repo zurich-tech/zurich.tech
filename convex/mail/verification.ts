@@ -3,6 +3,7 @@ import { requireRecipient, recipientsLocked } from "./policy";
 import { subscriptionHistory } from "./history";
 import { insertSubscription, updateSubscription } from "./contacts";
 import { verificationEmail } from "./templates";
+import { readProgramme } from "./programme";
 import { register, requireOpenEvent } from "../events/registrations";
 import { registrations } from "../events/roster";
 import { siteOrigin } from "../auth/environment";
@@ -84,7 +85,11 @@ export const prepare = internalMutation({
 
         // queue the email verification link
         const url = `${siteOrigin()}/confirm?token=${encodeURIComponent(args.token)}`;
-        const message = verificationEmail(url, event);
+        const message = verificationEmail(
+            url,
+            event,
+            event && (await readProgramme(ctx, event._id)),
+        );
         await enqueue(
             ctx,
             `verify:${args.token}`,

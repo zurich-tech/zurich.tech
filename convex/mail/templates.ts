@@ -335,9 +335,10 @@ export function eventEmail(
             title,
             description,
             eventText(event, options.summary),
-            programme.text,
+            isInvitation ? programme.text : undefined,
             `${action.label}: ${action.url}`,
             secondaryAction ? `${secondaryAction.label}: ${secondaryAction.url}` : undefined,
+            isInvitation ? undefined : programme.text,
             participation.text,
             additions.text,
             ...links.map((link) => `${link.label}: ${link.url}`),
@@ -355,11 +356,12 @@ export function eventEmail(
             preview: `${eventTime(event.startsAt)}${event.location ? ` · ${event.location}` : ""}. ${description ?? ""}`,
             body: isInvitation
                 ? `${description ? paragraph(description) : ""}${options.summary && event.summary ? paragraph(event.summary) : ""}${programme.html}${sectionHeading("When & where")}<p style="margin:16px 0 0;font-weight:600">${escapeHtml(eventTime(event.startsAt))}</p>${eventLocation(event)}${isTentative(event) ? paragraph("Tentative · Awaiting event confirmation") : ""}`
-                : `${description ? paragraph(description) : ""}${eventPanel(event, options.summary)}${programme.html}`,
+                : `${description ? paragraph(description) : ""}${eventPanel(event, options.summary)}`,
             afterAction:
                 (options.passUrl
                     ? `${sectionHeading("Your check-in pass")}<p style="margin:16px 0;font-size:14px;color:${palette.soft}">Show this code at the door, or open your pass using the button above.</p><img src="${escapeHtml(options.passUrl)}" alt="Your check-in QR code. Use View pass if images are unavailable." width="216" height="216" style="display:block;width:216px;max-width:100%;height:auto;background:#ffffff;border:12px solid #ffffff" />`
                     : "") +
+                (isInvitation ? "" : programme.html) +
                 participation.html +
                 additions.html,
             action,
@@ -417,7 +419,8 @@ export function signInEmail(code: string) {
 }
 
 /** Render a subscription or guest registration verification link. */
-export function verificationEmail(url: string, event?: Event) {
+export function verificationEmail(url: string, event?: Event, lineup?: Programme) {
+    const programme = programmeContent(lineup);
     const title = event ? "Confirm registration" : "Confirm subscription";
     const expiry = "Expires in one hour. If you didn’t request this, ignore this email.";
     const description = event
@@ -434,6 +437,7 @@ export function verificationEmail(url: string, event?: Event) {
             event ? eventText(event) : undefined,
             `${title}: ${url}`,
             expiry,
+            programme.text,
             participation.text,
             `zurich.tech: ${siteOrigin()}`,
             `Legal: ${siteOrigin()}/legal`,
@@ -445,7 +449,7 @@ export function verificationEmail(url: string, event?: Event) {
             preview: description,
             body: `${paragraph(description)}${event ? eventPanel(event) : ""}`,
             action: { label: title, url },
-            afterAction: securityNote(expiry) + participation.html,
+            afterAction: securityNote(expiry) + programme.html + participation.html,
         }),
     };
 }

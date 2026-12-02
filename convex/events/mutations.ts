@@ -7,6 +7,7 @@ import { scheduleDecision, settle } from "./confirmation";
 import { queueAnnouncement } from "./mail";
 import { eventAction, confirmAction } from "./actions";
 import { notificationChanges } from "./changes";
+import { readProgramme } from "../mail/programme";
 import { eventPlace, validateAddress } from "./place";
 import { eventEmail, eventChanges } from "../mail/templates";
 import { readLinks, writeLinks } from "../members/links";
@@ -372,26 +373,6 @@ export async function publishEvent(ctx: MutationCtx, id: Id<"submissions">) {
         : await ctx.db.insert("events", { ...values, createdAt: now });
     if (existing) {
         await ctx.db.patch(eventId, values);
-        await promoteWaitlist(ctx, { ...existing, ...values });
-
-        // email active attendees when the time or venue changes
-        if (
-            (existing.startsAt > now || draft.startsAt > now) &&
-            notificationChanges({ ...existing, ...previousPlace }, draft).length > 0
-        ) {
-            const message = eventEmail(draft, "Event updated", {
-                description: eventChanges({ ...existing, ...previousPlace }, draft),
-                manageUrl: links.registration,
-            });
-            await createCampaign(ctx, {
-                key: `event-change:${eventId}:${now}`,
-                audience: { kind: "registrations", eventId, status: "active" },
-                category: "update",
-                eventId,
-                seriesId: draft.seriesId,
-                content: message,
-            });
-        }
     }
 
     // preserve speaking appearances so member links and feedback survive revisions
@@ -448,6 +429,30 @@ export async function publishEvent(ctx: MutationCtx, id: Id<"submissions">) {
             createdAt: now,
             updatedAt: now,
         });
+    }
+
+    if (existing) {
+        await promoteWaitlist(ctx, { ...existing, ...values });
+
+        // email active attendees when the time or venue changes
+        if (
+            (existing.startsAt > now || draft.startsAt > now) &&
+            notificationChanges({ ...existing, ...previousPlace }, draft).length > 0
+        ) {
+            const message = eventEmail(draft, "Event updated", {
+                programme: await readProgramme(ctx, eventId),
+                description: eventChanges({ ...existing, ...previousPlace }, draft),
+                manageUrl: links.registration,
+            });
+            await createCampaign(ctx, {
+                key: `event-change:${eventId}:${now}`,
+                audience: { kind: "registrations", eventId, status: "active" },
+                category: "update",
+                eventId,
+                seriesId: draft.seriesId,
+                content: message,
+            });
+        }
     }
 
     await scheduleDecision(ctx, (await ctx.db.get(eventId))!);

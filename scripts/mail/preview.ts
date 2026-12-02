@@ -160,8 +160,9 @@ const previews = [
     ...Object.values(registrationCopy).map((copy) => ({
         name: copy.title,
         ...eventEmail(event, copy.title, {
-            sponsors,
-            jobs,
+            programme,
+            sponsors: copy.title === "Registration confirmed" ? sponsors : [],
+            jobs: copy.title === "Registration confirmed" ? jobs : [],
             description: copy.description,
             manageUrl: ["Registration cancelled", "Registration declined"].includes(copy.title)
                 ? undefined
@@ -180,7 +181,7 @@ const previews = [
                 },
             },
             "Registration received",
-            { manageUrl: registration },
+            { manageUrl: registration, programme },
         ),
     },
     {
@@ -195,17 +196,19 @@ const previews = [
     },
     {
         name: "Event confirmed",
-        ...eventEmail(event, "Event confirmed", { manageUrl: registration }),
+        ...eventEmail(event, "Event confirmed", { manageUrl: registration, programme }),
     },
     {
         name: "Event cancelled",
         ...eventEmail({ ...event, status: "cancelled" }, "Event cancelled", {
+            programme,
             manageUrl: registration,
         }),
     },
     {
         name: "Event updated",
         ...eventEmail(event, "Event updated", {
+            programme,
             description: "Venue: Previous venue → ETH AI Center\nThe date and time are unchanged.",
             manageUrl: registration,
         }),
@@ -213,6 +216,7 @@ const previews = [
     {
         name: "Follow-up",
         ...eventEmail(event, "Thank you", {
+            programme,
             sponsors,
             jobs,
             description:
@@ -225,7 +229,7 @@ const previews = [
     { name: "Sign in", ...signInEmail("123456") },
     {
         name: "Verify registration",
-        ...verificationEmail("https://zurich.tech/verify?token=preview-only", event),
+        ...verificationEmail("https://zurich.tech/verify?token=preview-only", event, programme),
     },
     {
         name: "Verify subscription",
@@ -268,6 +272,7 @@ const previews = [
     {
         name: "Confirmation with check-in pass",
         ...eventEmail(event, "Registration confirmed", {
+            programme,
             sponsors,
             jobs,
             manageUrl: registration,

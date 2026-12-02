@@ -11,6 +11,7 @@ import { create } from "./campaigns";
 import { links } from "./personalization";
 import { requireMail } from "./provider";
 import { eventEmail } from "./templates";
+import { readProgramme } from "./programme";
 import { activeSponsors } from "../sponsorships/organisations";
 import { openJobs } from "../jobs/jobs";
 
@@ -101,6 +102,7 @@ export const deliver = internalMutation({
                 seriesId: event.seriesId,
                 expiresAt: event.endsAt + 7 * 86400000,
                 content: eventEmail({ ...event, ...(await eventPlace(ctx, event)) }, "Thank you", {
+                    programme: await readProgramme(ctx, event._id),
                     unsubscribeUrl: links.unsubscribe,
                     sponsors: await activeSponsors(ctx),
                     jobs: await openJobs(ctx),
