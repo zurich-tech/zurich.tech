@@ -67,7 +67,7 @@ export default function Route() {
                     </Show>
                 </section>
                 <aside class="bulletin-sidebar">
-                    <ArticleList articles={articles() ?? []} isCompact limit={3}>
+                    <ArticleList articles={articles() ?? []} isCompact limit={5}>
                         <Newsletter hideWhenSubscribed />
                     </ArticleList>
                     <Sponsors />
